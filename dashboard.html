@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CASCADE v9 — Live Momentum Scanner</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#050709;--panel:#0b1017;--card:#0e1520;--border:#1a2736;
+  --long:#00e5a0;--long-bg:rgba(0,229,160,.07);--long-glow:rgba(0,229,160,.28);
+  --short:#ff3355;--short-bg:rgba(255,51,85,.07);--short-glow:rgba(255,51,85,.28);
+  --blue:#00b4ff;--warn:#ff8c00;--muted:#2a3a4a;
+  --text:#b8cfe0;--dim:#3e5568;
+  --mono:'Share Tech Mono',monospace;--sans:'Syne',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);
+     min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 47px,
+  rgba(0,229,160,.012) 48px),repeating-linear-gradient(90deg,transparent,
+  transparent 47px,rgba(0,229,160,.012) 48px)}
+body::after{content:'';position:fixed;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(0,229,160,.18),transparent);
+  animation:scan 9s linear infinite;pointer-events:none;z-index:1}
+@keyframes scan{from{top:-3px}to{top:100vh}}
+
+#wrap{position:relative;z-index:2;max-width:1500px;margin:0 auto;padding:0 16px 24px}
+
+/* ── Header ── */
+header{display:flex;align-items:center;justify-content:space-between;
+       padding:14px 0 12px;border-bottom:1px solid var(--border);
+       margin-bottom:14px;gap:10px;flex-wrap:wrap}
+.logo{font-family:var(--sans);font-weight:800;font-size:1.45rem;
+      letter-spacing:.1em;color:var(--long);
+      text-shadow:0 0 22px rgba(0,229,160,.45);
+      animation:lg 4s ease-in-out infinite}
+@keyframes lg{0%,100%{text-shadow:0 0 22px rgba(0,229,160,.45)}
+              50%{text-shadow:0 0 45px rgba(0,229,160,.85),0 0 70px rgba(0,229,160,.25)}}
+.logo-sub{color:var(--dim);font-size:.62rem;letter-spacing:.22em;
+          vertical-align:middle;margin-left:10px}
+.hrow{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.pill{padding:3px 9px;border:1px solid var(--border);background:var(--panel);
+      font-size:.66rem;letter-spacing:.1em;color:var(--dim);
+      display:flex;align-items:center;gap:5px}
+.pill b{color:var(--text)}.pill b.g{color:var(--long)}.pill b.r{color:var(--short)}
+.pill b.b{color:var(--blue)}.pill b.w{color:var(--warn)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--long);box-shadow:0 0 7px var(--long);
+        animation:bk 2s ease-in-out infinite}
+.dot.err{background:var(--short)}
+@keyframes bk{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── Progress bar (shown during warm-up) ── */
+#warmup{display:none;margin-bottom:12px;padding:10px 14px;
+        border:1px solid rgba(0,180,255,.2);background:rgba(0,180,255,.04)}
+#warmup.show{display:block}
+.wu-top{display:flex;justify-content:space-between;font-size:.66rem;
+        letter-spacing:.14em;color:var(--blue);margin-bottom:6px}
+.wu-track{height:3px;background:var(--border);overflow:hidden}
+.wu-fill{height:100%;background:var(--blue);
+         transition:width .6s ease;box-shadow:0 0 6px var(--blue)}
+.wu-msg{font-size:.6rem;color:var(--dim);letter-spacing:.12em;margin-top:5px}
+
+/* ── Stats bar ── */
+.sbar{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:600px){.sbar{grid-template-columns:repeat(2,1fr)}}
+.sb{background:var(--panel);border:1px solid var(--border);padding:8px 12px}
+.sb-l{font-size:.56rem;letter-spacing:.16em;color:var(--dim);
+      text-transform:uppercase;margin-bottom:3px}
+.sb-v{font-size:1rem;font-family:var(--sans);font-weight:700;color:var(--text)}
+.sb-v.g{color:var(--long)}.sb-v.r{color:var(--short)}
+.sb-v.b{color:var(--blue)}.sb-v.w{color:var(--warn)}
+
+/* ── Toolbar ── */
+.tb{display:flex;align-items:center;gap:7px;margin-bottom:12px;flex-wrap:wrap}
+.tl{font-size:.62rem;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.btn{padding:3px 11px;background:transparent;border:1px solid var(--border);
+     color:var(--dim);font-family:var(--mono);font-size:.66rem;
+     letter-spacing:.1em;cursor:pointer;transition:all .2s;text-transform:uppercase}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.on{border-color:var(--long);color:var(--long);background:var(--long-bg)}
+.btn.lon{border-color:var(--long);color:var(--long);background:var(--long-bg)}
+.btn.son{border-color:var(--short);color:var(--short);background:var(--short-bg)}
+.fin{padding:3px 9px;background:var(--panel);border:1px solid var(--border);
+     color:var(--text);font-family:var(--mono);font-size:.72rem;
+     outline:none;width:135px}
+.fin:focus{border-color:var(--blue)}
+.fin::placeholder{color:var(--muted)}
+.sp{flex:1}
+.rbtn{padding:3px 13px;background:transparent;border:1px solid var(--long);
+      color:var(--long);font-family:var(--mono);font-size:.66rem;
+      letter-spacing:.1em;cursor:pointer;text-transform:uppercase;transition:all .2s}
+.rbtn:hover{background:rgba(0,229,160,.1);box-shadow:0 0 12px rgba(0,229,160,.12)}
+.rbtn:disabled{opacity:.4;cursor:default}
+
+/* ── Grid ── */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));
+      gap:11px;align-content:start}
+
+/* ── Card ── */
+.card{background:var(--card);padding:13px 15px;position:relative;
+      overflow:hidden;transition:border-color .3s,box-shadow .3s;
+      animation:pop .32s ease forwards;opacity:0;border:1px solid var(--border)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.card.lc{border-left:3px solid var(--long)}
+.card.sc{border-left:3px solid var(--short)}
+.card.lc:hover{border-color:var(--long-glow);box-shadow:0 0 16px rgba(0,229,160,.05)}
+.card.sc:hover{border-color:var(--short-glow);box-shadow:0 0 16px rgba(255,51,85,.05)}
+.card.fl{animation:pop .32s ease forwards,fl 1s ease}
+@keyframes fl{0%{box-shadow:0 0 0 2px rgba(0,229,160,.6)}100%{box-shadow:none}}
+.card.fs{animation:pop .32s ease forwards,fs 1s ease}
+@keyframes fs{0%{box-shadow:0 0 0 2px rgba(255,51,85,.6)}100%{box-shadow:none}}
+
+.ch{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px}
+.csym{font-family:var(--sans);font-weight:700;font-size:.95rem;color:#fff}
+.bl{color:var(--long)}.bs{color:var(--short)}
+.cdir{font-size:.58rem;letter-spacing:.15em;padding:2px 6px;border:1px solid;
+      font-weight:700;margin-left:5px;text-transform:uppercase}
+.cdir.l{color:#000;background:var(--long);border-color:var(--long)}
+.cdir.s{color:#fff;background:var(--short);border-color:var(--short)}
+.crk{font-size:.58rem;color:var(--dim);padding:2px 5px;border:1px solid var(--border)}
+
+.cm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;
+    margin-bottom:9px;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.mi{display:flex;flex-direction:column;gap:2px}
+.ml{font-size:.54rem;letter-spacing:.15em;color:var(--dim);text-transform:uppercase}
+.mv{font-size:.82rem}
+.mv.g{color:var(--long)}.mv.r{color:var(--short)}.mv.b{color:var(--blue)}
+
+/* CI bar */
+.ci{margin-bottom:8px}
+.ci-top{display:flex;justify-content:space-between;font-size:.56rem;
+        color:var(--dim);letter-spacing:.12em;margin-bottom:3px}
+.ci-tr{height:3px;background:var(--border);overflow:hidden}
+.fl-l{height:100%;background:linear-gradient(90deg,rgba(0,229,160,.35),var(--long));
+      box-shadow:0 0 4px var(--long);transition:width .5s cubic-bezier(.16,1,.3,1)}
+.fl-s{height:100%;background:linear-gradient(90deg,rgba(255,51,85,.35),var(--short));
+      box-shadow:0 0 4px var(--short);transition:width .5s cubic-bezier(.16,1,.3,1)}
+
+/* OB */
+.ob-l{display:flex;justify-content:space-between;font-size:.54rem;
+      color:var(--dim);letter-spacing:.1em;margin-bottom:3px}
+.ob-b{display:flex;height:4px;gap:1px;margin-bottom:8px;overflow:hidden}
+.ob-bid{background:var(--long)}.ob-ask{background:var(--short);flex:1}
+
+/* Levels */
+.lvls{display:grid;grid-template-columns:auto 1fr auto;gap:3px 7px;align-items:center}
+.lt{font-size:.54rem;letter-spacing:.11em;text-transform:uppercase;
+    padding:1px 4px;border:1px solid}
+.lt.sl{color:var(--short);border-color:rgba(255,51,85,.45);opacity:.85}
+.lt.t1l{color:#a8ffd0;border-color:rgba(168,255,208,.35)}
+.lt.t2l{color:var(--long);border-color:rgba(0,229,160,.45)}
+.lt.t3l{color:#70ffec;border-color:rgba(112,255,236,.4)}
+.lt.t1s{color:#ffaabb;border-color:rgba(255,170,187,.35)}
+.lt.t2s{color:var(--short);border-color:rgba(255,51,85,.45)}
+.lt.t3s{color:#ff80a0;border-color:rgba(255,128,160,.4)}
+.lbw{height:3px;background:var(--border);position:relative;overflow:hidden}
+.lb{position:absolute;left:0;top:0;height:100%;transition:width .4s}
+.lb.sl{background:var(--short);opacity:.5}
+.lb.t1l{background:#a8ffd0}.lb.t2l{background:var(--long)}.lb.t3l{background:#70ffec}
+.lb.t1s{background:#ffaabb}.lb.t2s{background:var(--short)}.lb.t3s{background:#ff80a0}
+.lp{font-size:.72rem;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Chips */
+.chips{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap}
+.chip{font-size:.54rem;letter-spacing:.08em;padding:1px 5px;
+      border:1px solid var(--border);color:var(--dim)}
+.chip span{margin-left:2px;color:var(--text)}
+.chip.hl{border-color:rgba(0,229,160,.22)}.chip.hl span{color:var(--long)}
+.chip.hs{border-color:rgba(255,51,85,.22)}.chip.hs span{color:var(--short)}
+
+/* Expiry */
+.ex{display:flex;align-items:center;gap:5px;margin-top:7px}
+.ex-l{font-size:.54rem;color:var(--dim);letter-spacing:.1em}
+.ex-tr{flex:1;height:2px;background:var(--border);overflow:hidden}
+.ex-f{height:100%;background:var(--muted);transition:width 1s linear}
+.ex-f.urg{background:var(--warn)}
+.ex-t{font-size:.56rem;color:var(--dim);width:30px;text-align:right}
+
+/* Empty */
+#empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;
+       justify-content:center;padding:70px;color:var(--dim);gap:12px}
+.spin{width:34px;height:34px;border:2px solid var(--border);
+      border-top-color:var(--long);border-radius:50%;
+      animation:sp .75s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.et{font-size:.72rem;letter-spacing:.2em}
+.es{font-size:.6rem;color:var(--muted);letter-spacing:.13em;text-align:center}
+
+/* Log */
+#lp{margin-top:18px;border:1px solid var(--border);background:var(--panel)}
+.lhdr{display:flex;align-items:center;justify-content:space-between;
+      padding:6px 11px;border-bottom:1px solid var(--border);
+      font-size:.6rem;letter-spacing:.17em;color:var(--dim);
+      text-transform:uppercase;cursor:pointer}
+.lhdr:hover{color:var(--text)}
+.la{transition:transform .3s}.la.op{transform:rotate(180deg)}
+#le{max-height:0;overflow:hidden;transition:max-height .4s}
+#le.op{max-height:160px;overflow-y:auto}
+.lr{padding:4px 11px;font-size:.62rem;letter-spacing:.05em;
+    border-bottom:1px solid rgba(26,39,54,.4);display:flex;gap:9px;
+    animation:lf .3s ease}
+@keyframes lf{from{opacity:0;background:rgba(0,229,160,.03)}to{opacity:1}}
+.lt2{color:var(--muted);min-width:64px;flex-shrink:0}
+.lm.i{color:var(--dim)}.lm.l{color:var(--long)}.lm.s{color:var(--short)}
+.lm.w{color:var(--warn)}.lm.e{color:var(--short)}
+
+footer{display:flex;justify-content:space-between;padding:9px 0 0;
+       border-top:1px solid var(--border);margin-top:14px;
+       font-size:.57rem;letter-spacing:.14em;color:var(--muted);
+       flex-wrap:wrap;gap:5px}
+
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--panel)}
+::-webkit-scrollbar-thumb{background:var(--border)}
+@media(max-width:540px){#wrap{padding:0 8px 14px}
+#grid{grid-template-columns:1fr}.logo{font-size:1.15rem}}
+</style>
+</head>
+<body>
+<div id="wrap">
+
+<header>
+  <div>
+    <span class="logo">CASCADE<span class="logo-sub">V9 · 15M · LIVE FUTURES</span></span>
+  </div>
+  <div class="hrow">
+    <div class="pill"><div class="dot" id="wsdot"></div><span id="wstxt">CONNECTING</span></div>
+    <div class="pill">SIG <b class="g" id="nsig">0</b></div>
+    <div class="pill">LONG <b class="g" id="nlong">0</b></div>
+    <div class="pill">SHORT <b class="r" id="nshort">0</b></div>
+    <div class="pill">CYCLE <b class="b" id="ncyc">0</b></div>
+    <div class="pill">UTC <b id="clk">—</b></div>
+  </div>
+</header>
+
+<!-- Warm-up progress -->
+<div id="warmup">
+  <div class="wu-top">
+    <span>ENGINE WARMING UP</span>
+    <span id="wu-pct">0%</span>
+  </div>
+  <div class="wu-track"><div class="wu-fill" id="wu-fill" style="width:0%"></div></div>
+  <div class="wu-msg" id="wu-msg">Connecting to market data source…</div>
+</div>
+
+<div class="sbar">
+  <div class="sb"><div class="sb-l">Top Certainty</div><div class="sb-v b" id="tci">—</div></div>
+  <div class="sb"><div class="sb-l">Top VER</div><div class="sb-v g" id="tver">—</div></div>
+  <div class="sb"><div class="sb-l">Symbols Ready</div><div class="sb-v" id="nsym">—</div></div>
+  <div class="sb"><div class="sb-l">Engine</div><div class="sb-v g" id="eng">ACTIVE</div></div>
+  <div class="sb"><div class="sb-l">Next Poll</div><div class="sb-v" id="npoll">60s</div></div>
+</div>
+
+<div class="tb">
+  <span class="tl">Sort</span>
+  <button class="btn on" data-sort="certainty_index">CERTAINTY</button>
+  <button class="btn" data-sort="ver">VER</button>
+  <button class="btn" data-sort="bid_ratio">BID DEPTH</button>
+  <span class="tl" style="margin-left:6px">Dir</span>
+  <button class="btn" id="fall">ALL</button>
+  <button class="btn lon" id="flong">▲ LONG</button>
+  <button class="btn son" id="fshort">▼ SHORT</button>
+  <input class="fin" id="fsym" placeholder="Symbol…" autocomplete="off"/>
+  <div class="sp"></div>
+  <button class="rbtn" id="rbtn">↺ REFRESH</button>
+</div>
+
+<div id="grid">
+  <div id="empty">
+    <div class="spin"></div>
+    <div class="et">LOADING MARKET DATA</div>
+    <div class="es" id="empty-sub">Loading candle data…</div>
+  </div>
+</div>
+
+<div id="lp">
+  <div class="lhdr" id="ltog"><span>▸ EVENT LOG</span><span class="la" id="la">▾</span></div>
+  <div id="le"></div>
+</div>
+
+<footer>
+  <span>CASCADE v7 · USDT FUTURES · 15M</span>
+  <span>SIGNALS EXPIRE 45 MIN · POLL EVERY 60S</span>
+  <span id="lup">—</span>
+</footer>
+</div>
+
+<script>
+/* ================================================================
+   CASCADE v9 Dashboard
+   REST  : GET /api/signals   (polled every 15s)
+   REST  : GET /api/health    (polled every 20s)
+   WS    : WS  /api/stream    (live push)
+================================================================ */
+const API = (location.hostname==='localhost'||location.hostname==='127.0.0.1')
+            ?'http://localhost:8000':`${location.protocol}//${location.host}`;
+const WSU = API.replace(/^http/,'ws');
+const TTL = 45*60;
+
+const S={
+  signals:{}, sort:'certainty_index',
+  dir:'all', sym:'',
+  cycles:0, symReady:0, symTotal:0,
+  ws:null, wsDelay:1000,
+  pollInterval:60,
+};
+
+/* ── Clock ── */
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('clk').textContent=
+    [n.getUTCHours(),n.getUTCMinutes(),n.getUTCSeconds()]
+    .map(x=>String(x).padStart(2,'0')).join(':');
+},1000);
+
+/* ── Countdown to next poll ── */
+let pollCountdown = 60;
+setInterval(()=>{
+  pollCountdown = Math.max(0, pollCountdown-1);
+  document.getElementById('npoll').textContent = pollCountdown+'s';
+},1000);
+
+/* ── Log ── */
+let logOpen=false;
+document.getElementById('ltog').onclick=()=>{
+  logOpen=!logOpen;
+  document.getElementById('le').classList.toggle('op',logOpen);
+  document.getElementById('la').classList.toggle('op',logOpen);
+};
+function addLog(msg,t='i'){
+  const el=document.getElementById('le');
+  const n=new Date();
+  const ts=[n.getUTCHours(),n.getUTCMinutes(),n.getUTCSeconds()]
+           .map(x=>String(x).padStart(2,'0')).join(':');
+  const d=document.createElement('div');d.className='lr';
+  d.innerHTML=`<span class="lt2">${ts}</span><span class="lm ${t}">${msg}</span>`;
+  el.prepend(d);
+  while(el.children.length>150)el.removeChild(el.lastChild);
+}
+
+/* ── Helpers ── */
+const f=(v,d=4)=>v==null||isNaN(+v)?'—':(+v).toFixed(d);
+function fp(v){
+  if(v==null)return'—';const n=+v;
+  return n>=1000?n.toFixed(2):n>=1?n.toFixed(4):n>=0.01?n.toFixed(5):n.toFixed(8);
+}
+const tl=e=>{const s=Math.max(0,e-Math.floor(Date.now()/1000));
+  return{s,str:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}};
+function prune(){const n=Math.floor(Date.now()/1000);
+  for(const k of Object.keys(S.signals))
+    if((S.signals[k].expiry||0)<n)delete S.signals[k];}
+function ingest(sig){
+  // Key by symbol only — one active signal per symbol (dedup)
+  const key = sig.symbol;
+  sig._key = key;
+  // Only update if new signal is fresher or existing is expired
+  const existing = S.signals[key];
+  const now = Math.floor(Date.now()/1000);
+  if(!existing || existing.expiry < now || sig.timestamp >= existing.timestamp){
+    S.signals[key] = sig;
+  }
+}
+
+/* ── Warm-up progress bar ── */
+function updateWarmup(ready, total, cycles){
+  const wu=document.getElementById('warmup');
+  const fill=document.getElementById('wu-fill');
+  const pct=document.getElementById('wu-pct');
+  const msg=document.getElementById('wu-msg');
+  if(cycles>0 && Object.keys(S.signals).length>0){
+    wu.classList.remove('show'); return;
+  }
+  wu.classList.add('show');
+  const p=total>0?Math.round(ready/total*100):0;
+  fill.style.width=p+'%';
+  pct.textContent=p+'%';
+  if(total===0) msg.textContent='Fetching symbol universe…';
+  else if(ready<total) msg.textContent=`Loading candles: ${ready}/${total} symbols ready · Cycle ${cycles} complete`;
+  else msg.textContent=`All ${total} symbols loaded · Cycle ${cycles} complete · Scanning for triggers…`;
+}
+
+/* ── Stats ── */
+function updateStats(){
+  const now=Math.floor(Date.now()/1000);
+  const live=Object.values(S.signals).filter(s=>s.expiry>now);
+  document.getElementById('nsig').textContent=live.length;
+  document.getElementById('nlong').textContent=live.filter(s=>s.direction==='LONG').length;
+  document.getElementById('nshort').textContent=live.filter(s=>s.direction==='SHORT').length;
+  document.getElementById('ncyc').textContent=S.cycles;
+  document.getElementById('nsym').textContent=
+    S.symTotal?`${S.symReady}/${S.symTotal}`:'—';
+  const ci=live.reduce((a,b)=>b.certainty_index>a?b.certainty_index:a,0);
+  const vr=live.reduce((a,b)=>b.ver>a?b.ver:a,0);
+  document.getElementById('tci').textContent=ci?f(ci,4):'—';
+  document.getElementById('tver').textContent=vr?f(vr,2)+'×':'—';
+  document.getElementById('lup').textContent=
+    'UPDATED: '+new Date().toUTCString().split(' ')[4]+' UTC';
+}
+
+/* ── Card builder ── */
+function buildCard(sig,rank,isNew){
+  const{symbol:sym,direction:dir,certainty_index:ci,ver,
+        bid_ratio:br,ask_ratio:ar,entry,stop_loss:sl,
+        tp1,tp2,tp3,risk_distance:rd,funding_extreme:fe,expiry}=sig;
+  const L=dir==='LONG';
+  const base=sym.replace('USDT','');
+  const cin=Math.min(100,Math.max(0,(ci||0)/3*100));
+  const pr=Math.max((tp3||0)-(sl||0),1);
+  const t1b=Math.min(100,((tp1||0)-(sl||0))/pr*100);
+  const t2b=Math.min(100,((tp2||0)-(sl||0))/pr*100);
+  const exp=tl(expiry);
+  const ep=Math.min(100,exp.s/TTL*100);
+  const bp=Math.round((br||0)*100);
+  const fc=isNew?(L?' fl':' fs'):'';
+  const el=document.createElement('div');
+  el.className=`card ${L?'lc':'sc'}${fc}`;
+  el.dataset.key=sig._key;
+  el.innerHTML=`
+<div class="ch">
+  <div style="display:flex;align-items:center;gap:5px">
+    <span class="csym"><span class="${L?'bl':'bs'}">${base}</span>/USDT</span>
+    <span class="cdir ${L?'l':'s'}">${dir}</span>
+  </div>
+  <span class="crk">#${rank}</span>
+</div>
+<div class="cm">
+  <div class="mi"><span class="ml">Entry</span>
+    <span class="mv">${fp(entry)}</span></div>
+  <div class="mi"><span class="ml">Certainty</span>
+    <span class="mv ${L?'g':'r'}">${f(ci,4)}</span></div>
+  <div class="mi"><span class="ml">VER</span>
+    <span class="mv b">${f(ver,2)}×</span></div>
+</div>
+<div class="ci">
+  <div class="ci-top"><span>CERTAINTY INDEX</span><span>${f(ci,4)}</span></div>
+  <div class="ci-tr"><div class="${L?'fl-l':'fl-s'}" style="width:${cin}%"></div></div>
+</div>
+<div class="ob-l"><span>BID ${bp}%</span><span>ASK ${100-bp}%</span></div>
+<div class="ob-b">
+  <div class="ob-bid" style="width:${bp}%"></div>
+  <div class="ob-ask"></div>
+</div>
+<div class="lvls">
+  <span class="lt sl">SL</span>
+  <div class="lbw"><div class="lb sl" style="width:2%"></div></div>
+  <span class="lp" style="color:var(--short)">${fp(sl)}</span>
+  <span class="lt ${L?'t1l':'t1s'}">TP1 1:2</span>
+  <div class="lbw"><div class="lb ${L?'t1l':'t1s'}" style="width:${t1b}%"></div></div>
+  <span class="lp">${fp(tp1)}</span>
+  <span class="lt ${L?'t2l':'t2s'}">TP2 1:3</span>
+  <div class="lbw"><div class="lb ${L?'t2l':'t2s'}" style="width:${t2b}%"></div></div>
+  <span class="lp">${fp(tp2)}</span>
+  <span class="lt ${L?'t3l':'t3s'}">TP3 1:4</span>
+  <div class="lbw"><div class="lb ${L?'t3l':'t3s'}" style="width:100%"></div></div>
+  <span class="lp">${fp(tp3)}</span>
+</div>
+<div class="chips">
+  <span class="chip ${ver>=2?(L?'hl':'hs'):''}">VER<span>${f(ver,2)}×</span></span>
+  <span class="chip ${(sig.risk_pct&&sig.risk_pct<1.5)?(L?'hl':'hs'):''}">RISK<span>${sig.risk_pct?sig.risk_pct.toFixed(2)+'%':'—'}</span></span>
+  <span class="chip">BODY<span>${sig.body_ratio?sig.body_ratio.toFixed(2)+'×':'—'}</span></span>
+  <span class="chip">BID<span>${bp}%</span></span>
+  ${fe?`<span class="chip" style="color:var(--warn);border-color:rgba(255,140,0,.3)">FUND+</span>`:''}
+</div>
+<div class="ex">
+  <span class="ex-l">EXP</span>
+  <div class="ex-tr"><div class="ex-f${exp.s<600?' urg':''}" style="width:${ep}%"></div></div>
+  <span class="ex-t">${exp.str}</span>
+</div>`;
+  return el;
+}
+
+/* ── Render ── */
+function render(){
+  const grid=document.getElementById('grid');
+  const now=Math.floor(Date.now()/1000);
+  let es=Object.values(S.signals).filter(s=>s.expiry>now);
+  if(S.dir==='long')  es=es.filter(s=>s.direction==='LONG');
+  if(S.dir==='short') es=es.filter(s=>s.direction==='SHORT');
+  if(S.sym) es=es.filter(s=>s.symbol.toLowerCase().includes(S.sym));
+  es.sort((a,b)=>(b[S.sort]||0)-(a[S.sort]||0));
+  updateStats();
+  updateWarmup(S.symReady, S.symTotal, S.cycles);
+  if(!es.length){
+    const subMsg = S.cycles===0
+      ? 'Loading candle data…'
+      : S.symReady < S.symTotal
+        ? `Loading symbols: ${S.symReady}/${S.symTotal} ready…`
+        : `${S.cycles} cycle${S.cycles>1?'s':''} complete — scanning for momentum triggers`;
+    grid.innerHTML=`<div id="empty"><div class="spin"></div>
+      <div class="et">${S.cycles===0?'LOADING MARKET DATA':'SCANNING MARKETS'}</div>
+      <div class="es">${subMsg}</div></div>`;
+    return;
+  }
+  const ex=new Set([...grid.querySelectorAll('.card')].map(e=>e.dataset.key));
+  const inc=new Set(es.map(s=>s._key));
+  for(const k of ex)if(!inc.has(k)){
+    const e=grid.querySelector(`[data-key="${k}"]`);if(e)e.remove();}
+  const fr=document.createDocumentFragment();
+  const now2=Math.floor(Date.now()/1000);
+  es.forEach((sig,i)=>{
+    const isNew=!ex.has(sig._key) && (now2-sig.timestamp)<90;
+    fr.appendChild(buildCard(sig,i+1,isNew));
+  });
+  grid.innerHTML=''; grid.appendChild(fr);
+}
+
+/* ── REST fetch ── */
+async function fetchSigs(){
+  try{
+    const r=await fetch(`${API}/api/signals`);
+    if(!r.ok)throw new Error(`HTTP ${r.status}`);
+    const d=await r.json();
+    S.cycles=d.cycles||0; if(d.data_source){document.getElementById('eng').title=d.data_source;}
+    document.getElementById('ncyc').textContent=S.cycles;
+    const eng=document.getElementById('eng');
+    eng.textContent=d.engine_disabled?'DISABLED':'ACTIVE';
+    eng.className='sb-v '+(d.engine_disabled?'r':'g');
+    const prev=Object.keys(S.signals).length;
+    (d.signals||[]).forEach(ingest);
+    const gained=(d.signals||[]).length - prev;
+    addLog(`REST: ${d.count} signals | cycle ${S.cycles}${gained>0?' +'+gained+' new':''}`,
+           d.count>0?'l':'i');
+    pollCountdown=S.pollInterval;
+    prune(); render();
+  }catch(e){addLog(`REST error: ${e.message}`,'e');}
+}
+
+async function fetchHealth(){
+  try{
+    const r=await fetch(`${API}/api/health`);
+    if(!r.ok)return;
+    const h=await r.json();
+    S.symReady  = h.symbols_ready  || 0;
+    S.symTotal  = h.symbols_tracked|| 0;
+    S.cycles    = h.cycles_run     || S.cycles;
+    S.pollInterval = h.poll_interval_s || 60;
+    document.getElementById('nsym').textContent=
+      S.symTotal?`${S.symReady}/${S.symTotal}`:'—';
+    document.getElementById('ncyc').textContent=S.cycles;
+    updateWarmup(S.symReady, S.symTotal, S.cycles);
+  }catch(_){}
+}
+
+/* ── WebSocket ── */
+function connectWS(){
+  if(S.ws){try{S.ws.close();}catch(_){}}
+  const dot=document.getElementById('wsdot');
+  const txt=document.getElementById('wstxt');
+  dot.className='dot'; txt.textContent='CONNECTING';
+  const ws=new WebSocket(`${WSU}/api/stream`);
+  S.ws=ws;
+  ws.onopen=()=>{
+    S.wsDelay=1000; dot.className='dot on'; txt.textContent='LIVE';
+    addLog('WebSocket connected — live push active','i');
+  };
+  ws.onmessage=e=>{
+    try{
+      const m=JSON.parse(e.data);
+      if(m.type==='SNAPSHOT'){
+        (m.signals||[]).forEach(ingest);
+        addLog(`WS snapshot: ${(m.signals||[]).length} signals`,'i');
+        prune(); render();
+      }else if(m.type==='NEW_SIGNAL'){
+        ingest(m);
+        const t=m.direction==='LONG'?'l':'s';
+        addLog(`▲ ${m.direction} ${m.symbol} | CI:${f(m.certainty_index,4)} VER:${f(m.ver,2)}×`,t);
+        prune(); render();
+      }
+    }catch(err){addLog(`WS parse: ${err.message}`,'w');}
+  };
+  ws.onclose=()=>{
+    dot.className='dot err'; txt.textContent='RECONNECTING';
+    addLog(`WS closed — retry in ${S.wsDelay/1000}s`,'w');
+    setTimeout(()=>{S.wsDelay=Math.min(S.wsDelay*2,30000);connectWS();},S.wsDelay);
+  };
+}
+
+/* ── Controls ── */
+document.querySelectorAll('.btn[data-sort]').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.btn[data-sort]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); S.sort=b.dataset.sort; render();
+  };
+});
+document.getElementById('fall').onclick  =()=>{S.dir='all';   render();};
+document.getElementById('flong').onclick =()=>{S.dir=S.dir==='long'? 'all':'long';  render();};
+document.getElementById('fshort').onclick=()=>{S.dir=S.dir==='short'?'all':'short'; render();};
+document.getElementById('fsym').oninput  =e=>{S.sym=e.target.value.toLowerCase().trim();render();};
+document.getElementById('rbtn').onclick  =async()=>{
+  const b=document.getElementById('rbtn');
+  b.textContent='↺…'; b.disabled=true;
+  await fetchSigs(); await fetchHealth();
+  b.textContent='↺ REFRESH'; b.disabled=false;
+};
+
+/* ── Expiry tick ── */
+setInterval(()=>{
+  prune();
+  document.querySelectorAll('.card').forEach(c=>{
+    const sig=S.signals[c.dataset.key]; if(!sig)return;
+    const exp=tl(sig.expiry);
+    const f2=c.querySelector('.ex-f'); const t=c.querySelector('.ex-t');
+    if(f2){f2.style.width=`${Math.min(100,exp.s/TTL*100)}%`;
+           f2.className=`ex-f${exp.s<600?' urg':''}`;}
+    if(t)t.textContent=exp.str;
+  });
+  render();
+},5000);
+
+/* ── Polling ── */
+setInterval(fetchHealth, 20000);
+setInterval(fetchSigs,   15000);   // poll REST every 15s
+
+/* ── Init ── */
+(async()=>{
+  addLog('CASCADE v9 initialising…','i');
+  await fetchHealth();
+  await fetchSigs();
+  connectWS();
+})();
+</script>
+</body>
+</html>
